@@ -543,7 +543,7 @@ bool database_file::copy_database_to_backup(std::string &error) {
 
 bool database_file::has_error(std::string &error) {
   if (m_last_error != "") {
-    m_last_error = error;
+    error = m_last_error;
     return true;
   }
   return false;
