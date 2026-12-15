@@ -309,12 +309,21 @@ bool database_file::contains_table(const std::string &table_name) {
 }
 
 bool database_file::open(std::string &error) {
+  error.clear();
+  if (!m_last_error.empty()) {
+    // the constructor could not do something: it is said here, and not by a strange failure further on
+    error = m_last_error;
+    return false;
+  }
   m_db = nullptr;
   // TODO if could not open but has backup try open backup
-  sqlite3 *db = (sqlite3 *)m_db;
+  // sqlite3 *db = (sqlite3 *)m_db;
+  sqlite3 *db = nullptr;
   int nRet = sqlite3_open_v2(m_filepath.c_str(), &db, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE, NULL);
   if (nRet != SQLITE_OK) {
-    error = "Failed to open database: " + std::to_string(nRet);
+    error = "Failed to open database " + m_filepath + ": " +
+            (db != nullptr ? sqlite3_errmsg(db) : "code " + std::to_string(nRet));
+    sqlite3_close_v2(db); // even a handle that failed has to be closed
     m_db = nullptr;
     return false;
   }
