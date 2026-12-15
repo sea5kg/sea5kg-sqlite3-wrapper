@@ -147,6 +147,10 @@ public:
   bool open(std::string &error);
   bool is_opened() const;
   void close();
+  bool begin_transaction(std::string &error); // BEGIN IMMEDIATE
+  bool commit(std::string &error);
+  bool rollback(std::string &error); // return true, if transaction not exists
+  bool is_in_transaction() const;
   bool contains_table(const std::string &table_name);
   bool execute_query(const std::string &sql, std::string &error);
   int select_sum_or_count(const std::string &sql, std::string &error);

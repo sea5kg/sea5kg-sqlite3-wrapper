@@ -7,6 +7,7 @@
 - Added transaction on install_updates
 - Replaced 'sqlite3_close' to 'sqlite3_close_v2'
 - Improved 'rows_iterator': Added default destructor, Added method 'is_null', Fixed method 'as_string'
+- Added methods for transactions: 'begin_transaction', 'commit', 'rollback', 'is_in_transaction'. Also improved 'execute_query'
 
 ## [v0.1.1] - 2026-09-22 (2026 Sept 22)
 

@@ -350,6 +350,36 @@ void database_file::close() {
   }
 }
 
+bool database_file::begin_transaction(std::string &error) {
+  error.clear();
+  if (is_in_transaction()) {
+    error = "The transaction is open already";
+    return false;
+  }
+  return this->execute_query("BEGIN IMMEDIATE;", error);
+}
+
+bool database_file::commit(std::string &error) {
+  error.clear();
+  if (!is_in_transaction()) {
+    error = "There is no transaction to commit";
+    return false;
+  }
+  return this->execute_query("COMMIT;", error);
+}
+
+bool database_file::rollback(std::string &error) {
+  error.clear();
+  if (!is_in_transaction()) {
+    return true; // there is nothing to undo
+  }
+  return this->execute_query("ROLLBACK;", error);
+}
+
+bool database_file::is_in_transaction() const {
+  return is_opened() && sqlite3_get_autocommit((sqlite3 *)m_db) == 0;
+}
+
 bool database_file::execute_query(const std::string &sql, std::string &error) {
   if (!is_opened()) {
     error = "Database not opened";
@@ -360,10 +390,17 @@ bool database_file::execute_query(const std::string &sql, std::string &error) {
   }
   char *errMsg = 0;
   sqlite3 *db = (sqlite3 *)m_db;
+  bool wasInTransaction = sqlite3_get_autocommit(db) == 0;
   int ret = sqlite3_exec(db, sql.c_str(), 0, 0, &errMsg);
   if (ret != SQLITE_OK) {
-    error = "Problem with execute sql=query: '" + std::string(errMsg) + "'. Incoming SQL: " + sql;
+    error = "Problem with execute sql=query: '" +
+            std::string(errMsg != nullptr ? errMsg : sqlite3_errmsg(db)) + "'. Incoming SQL: " + sql;
     sqlite3_free(errMsg);
+    if (!wasInTransaction && sqlite3_get_autocommit(db) == 0) {
+      // the query opened a transaction by its own "BEGIN" and did not get to its "COMMIT":
+      // it is undone here, otherwise it would stay open and lock the base for the others
+      sqlite3_exec(db, "ROLLBACK;", 0, 0, 0);
+    }
     return false;
   }
   return true;
