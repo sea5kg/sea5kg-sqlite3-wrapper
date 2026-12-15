@@ -331,9 +331,78 @@ bool prepare_with_params(
 
 } // namespace
 
-
 // ---------------------------------------------------------------------
 // database_file
+
+// the constructor is deprecated for callers, not for the create methods
+#if defined(__GNUC__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#elif defined(_MSC_VER)
+#pragma warning(push)
+#pragma warning(disable : 4996)
+#endif
+
+std::shared_ptr<database_file> database_file::create(const std::string &db_name, const std::string &db_dir,
+                                                     const std::string &filename, long backup_freq) {
+  return std::make_shared<database_file>(db_name, db_dir, filename, backup_freq);
+}
+
+std::shared_ptr<database_file> database_file::create_by_path(const std::string &db_name,
+                                                             const std::string &filepath, long backup_freq) {
+  std::filesystem::path p = std::filesystem::u8path(filepath);
+  return std::make_shared<database_file>(db_name, p.parent_path().u8string(), p.filename().u8string(),
+                                        backup_freq);
+}
+
+std::shared_ptr<database_file> database_file::create_in_temp_dir(const std::string &db_name, long backup_freq) {
+  std::error_code ec;
+  std::filesystem::path dir = std::filesystem::temp_directory_path(ec);
+  long long nNow =
+    std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+  std::filesystem::path p = (ec ? std::filesystem::path(".") : dir) / (db_name + "_" + std::to_string(nNow) + ".db");
+  return std::make_shared<database_file>(db_name, p.parent_path().u8string(), p.filename().u8string(),
+                                        backup_freq);
+}
+
+std::shared_ptr<database_file> database_file::create_in_memory(const std::string &db_name) {
+  return std::shared_ptr<database_file>(new database_file(db_name, true, false));
+}
+
+std::shared_ptr<database_file> database_file::create_temporary(const std::string &db_name) {
+  return std::shared_ptr<database_file>(new database_file(db_name, false, true));
+}
+
+#if defined(__GNUC__)
+#pragma GCC diagnostic pop
+#elif defined(_MSC_VER)
+#pragma warning(pop)
+#endif
+
+bool database_file::is_in_memory() const {
+  return m_in_memory;
+}
+
+bool database_file::is_temporary() const {
+  return m_temporary;
+}
+
+void database_file::find_updates() {
+  if (g_database_updates_fabric != nullptr && g_database_updates_fabric->count(m_db_name)) {
+    std::vector<std::shared_ptr<database_update_fabric_base>> fabs = g_database_updates_fabric->at(m_db_name);
+    for (auto it : fabs) {
+      m_db_updates.push_back(it->create_update());
+    }
+  }
+}
+
+database_file::database_file(const std::string &db_name, bool in_memory, bool temporary)
+    : m_db(nullptr), m_backup_freq_in_seconds(0), m_last_backup_time(0), m_initial_version("initial"),
+      m_db_name(db_name), m_in_memory(in_memory), m_temporary(temporary) {
+  m_filename = in_memory ? ":memory:" : ""; // SQLite: ':memory:' is the base in the memory, '' is a temporary one
+  m_filepath = m_filename;
+  find_updates();
+}
 
 database_file::database_file(
   const std::string &db_name, const std::string &db_dir, const std::string &filename, long backup_freq

@@ -141,6 +141,7 @@ int main() {
     std::cerr << "Error: " << error << std::endl;
     return -1;
   }
+  
   if (count != 3) {
     std::cerr << "Expected roles is 3 but got: " << count << ", Error: " << error << std::endl;
     return -1;

@@ -48,19 +48,19 @@ CLASS_DATABASE_UPDATE_NEXT(sea5kg_sqlite3_wrapper, v001, v002, "Init table roles
 CLASS_DATABASE_UPDATE_END()
 
 int main(int argc, const char *argv[]) {
-  sea5kg::sqlite3_wrapper::database_file db("sea5kg_sqlite3_wrapper");
+  auto db = sea5kg::sqlite3_wrapper::database_file::create("sea5kg_sqlite3_wrapper");
   std::string error;
-  if (!db.open(error)) {
+  if (!db->open(error)) {
     std::cerr << error << std::endl;
     return -1;
   }
 
-  if (!db.contains_table("table1", error)) {
+  if (!db->contains_table("table1", error)) {
     std::cerr << "Not contains table: table1. Error = " << error << std::endl;
     return -1;
   }
 
-  if (!db.execute_queries_in_transaction(
+  if (!db->execute_queries_in_transaction(
     "INSERT INTO table1(row) VALUES ('85c57f38-a799-11f1-ac9c-afd28f9c0338');"
     "INSERT INTO table1(row) VALUES ('85c57f38-a799-11f1-ac9c-afd28f9c0339');"
     "INSERT INTO table1(row) VALUES ('85c57f38-a799-11f1-ac9c-afd28f9c0340');",
@@ -69,12 +69,12 @@ int main(int argc, const char *argv[]) {
     std::cerr << error << std::endl;
     return -1;
   }
-  if (!db.execute_query("INSERT INTO table1(row) VALUES (?)", {"85c57f38-a799-11f1-ac9c-afd28f9c0341"}, error)) {
+  if (!db->execute_query("INSERT INTO table1(row) VALUES (?)", {"85c57f38-a799-11f1-ac9c-afd28f9c0341"}, error)) {
     std::cerr << error << std::endl;
     return -1;
   }
 
-  auto it = db.select_rows("SELECT id, row FROM table1;", {}, error);
+  auto it = db->select_rows("SELECT id, row FROM table1;", {}, error);
   while (it->next()) {
     std::cout << it->as_long(0) << ": " << it->as_string(1) << std::endl;
   }

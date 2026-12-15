@@ -24,6 +24,7 @@
 - Added limit first 200 symbols for a print original sql query in errors
 - Renamed 'execute_query' to 'execute_queries'. Added new method 'execute_query' with parameters.
 - Added 'SQLITE_OPEN_FULLMUTEX' on open sqlite database file.
+- Added wrappers for a constructor 'create', 'create_by_path', 'create_in_temp_dir', 'create_in_memory', 'create_temporary'. Added a new mode for work with sqlite.
 
 ## [v0.1.1] - 2026-09-22 (2026 Sept 22)
 

@@ -165,7 +165,17 @@ public:
 
 class database_file {
 public:
-  database_file(
+  static std::shared_ptr<database_file> create(const std::string &db_name, const std::string &db_dir = "./", const std::string &filename = "", long backup_freq = 0);
+  static std::shared_ptr<database_file> create_by_path(const std::string &db_name, const std::string &filepath, long backup_freq = 0);
+  static std::shared_ptr<database_file> create_in_temp_dir(const std::string &db_name, long backup_freq = 0);
+  static std::shared_ptr<database_file> create_in_memory(const std::string &db_name);
+  static std::shared_ptr<database_file> create_temporary(const std::string &db_name);
+
+  bool is_in_memory() const;
+  bool is_temporary() const;
+
+  // DEPRECATED: use create / create_by_path / create_in_temp_dir / create_in_memory / create_temporary
+  [[deprecated("use the static create* methods")]] database_file(
     const std::string &db_name, const std::string &db_dir = "./", const std::string &filename = "", long backup_freq = 0
   );
   ~database_file();
@@ -193,6 +203,8 @@ public:
   bool has_error(std::string &error);
 
 private:
+  database_file(const std::string &db_name, bool in_memory, bool temporary);
+  void find_updates();
   bool create_table_db_version(std::string &error);
   bool install_updates(std::string &error);
   bool insert_db_version(const database_update_info &info, std::string &error);
@@ -200,6 +212,8 @@ private:
   std::mutex m_mutex;
   void *m_db; // hidden type 'sqlite3 *'
   std::string m_db_name;
+  bool m_in_memory = false;
+  bool m_temporary = false;
   std::string m_filename;
   std::string m_initial_version;
   std::string m_filepath;
