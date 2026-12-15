@@ -5,6 +5,7 @@
 - Fixed logic has_error
 - Fixed compilation for windows (g++-mingw)
 - Added transaction on install_updates
+- Replaced 'sqlite3_close' to 'sqlite3_close_v2'
 
 ## [v0.1.1] - 2026-09-22 (2026 Sept 22)
 

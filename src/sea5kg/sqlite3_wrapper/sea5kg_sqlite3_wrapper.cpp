@@ -339,7 +339,7 @@ bool database_file::is_opened() const {
 
 void database_file::close() {
   if (is_opened()) {
-    sqlite3_close((sqlite3 *)m_db);
+    sqlite3_close_v2((sqlite3 *)m_db);
     m_db = nullptr;
   }
 }
