@@ -156,6 +156,13 @@ void global::add_opened_database_file(const std::string &name, database_file *db
 }
 
 // static
+void global::remove_opened_database_file(const std::string &name) {
+  if (g_opened_database_files != nullptr) {
+    g_opened_database_files->erase(name); // not there any more: the pointer must not stay in the list
+  }
+}
+
+// static
 bool global::init_driver_sqlite3(int &ret) {
   ret = sqlite3_initialize();
   return SQLITE_OK == ret;
@@ -165,8 +172,11 @@ bool global::init_driver_sqlite3(int &ret) {
 void global::shutdown_driver_sqlite3() {
   // will be automatically closed all opened databases
   if (g_opened_database_files != nullptr) {
-    for (const auto &pair : *g_opened_database_files) {
-      pair.second->close();
+    // close() takes the base out of the list itself: so every one leaves it before it is closed
+    for (auto it = g_opened_database_files->begin(); it != g_opened_database_files->end();) {
+      database_file *db = it->second;
+      it = g_opened_database_files->erase(it);
+      db->close();
     }
   }
   sqlite3_shutdown();
@@ -357,6 +367,7 @@ void database_file::close() {
     sqlite3_close_v2((sqlite3 *)m_db);
     m_db = nullptr;
   }
+  sea5kg::sqlite3_wrapper::global::remove_opened_database_file(m_filepath);
 }
 
 bool database_file::begin_transaction(std::string &error) {

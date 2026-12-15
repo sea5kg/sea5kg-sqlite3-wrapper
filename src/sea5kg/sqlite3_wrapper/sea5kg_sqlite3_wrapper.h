@@ -76,6 +76,7 @@ class global {
 public:
   static void registry_database_update_fabric(const std::string &db_name, std::shared_ptr<database_update_fabric_base>);
   static void add_opened_database_file(const std::string &name, database_file *db);
+  static void remove_opened_database_file(const std::string &name);
   static bool init_driver_sqlite3(int &ret);
   static void shutdown_driver_sqlite3();
 };

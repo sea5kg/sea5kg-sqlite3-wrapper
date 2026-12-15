@@ -9,6 +9,7 @@
 - Improved 'rows_iterator': Added default destructor, Added method 'is_null', Fixed method 'as_string'
 - Added methods for transactions: 'begin_transaction', 'commit', 'rollback', 'is_in_transaction'. Also improved 'execute_query'
 - Added check previous error in '::open('
+- Fixed removing database on close from list of opened databases
 
 ## [v0.1.1] - 2026-09-22 (2026 Sept 22)
 
