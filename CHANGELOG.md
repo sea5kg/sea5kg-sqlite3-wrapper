@@ -11,6 +11,7 @@
 - Added check previous error in '::open('
 - Fixed removing database on close from list of opened databases
 - Added new class 'query_param'
+- Extended 'contains_table' new argument error if return false
 
 ## [v0.1.1] - 2026-09-22 (2026 Sept 22)
 

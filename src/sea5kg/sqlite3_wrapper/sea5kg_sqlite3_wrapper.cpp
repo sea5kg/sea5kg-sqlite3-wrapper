@@ -340,11 +340,10 @@ const std::string &database_file::filepath() const {
   return m_filepath;
 }
 
-bool database_file::contains_table(const std::string &table_name) {
+bool database_file::contains_table(const std::string &table_name, std::string &error) {
   sqlite3 *db = (sqlite3 *)m_db;
   std::string sSqlCheckVersionTable =
     "SELECT count(*) FROM sqlite_master WHERE type='table' AND name='" + table_name + "';";
-  std::string error;
   int cnt = select_sum_or_count(sSqlCheckVersionTable.c_str(), error);
   return cnt == 1;
 }
@@ -654,7 +653,7 @@ bool database_file::create_table_db_version(std::string &error) {
     error = "Database not opened";
     return false;
   }
-  if (!contains_table("db_version")) {
+  if (!contains_table("db_version", error)) {
     // create db_version
     sqlite3 *db = (sqlite3 *)m_db;
     const std::string sql = "CREATE TABLE IF NOT EXISTS db_version ( "

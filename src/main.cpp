@@ -55,8 +55,8 @@ int main(int argc, const char *argv[]) {
     return -1;
   }
 
-  if (!db.contains_table("table1")) {
-    std::cerr << "Not contains table: table1" << std::endl;
+  if (!db.contains_table("table1", error)) {
+    std::cerr << "Not contains table: table1. Error = " << error << std::endl;
     return -1;
   }
 

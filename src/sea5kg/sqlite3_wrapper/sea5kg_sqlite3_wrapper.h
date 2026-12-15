@@ -178,7 +178,7 @@ public:
   bool commit(std::string &error);
   bool rollback(std::string &error); // return true, if transaction not exists
   bool is_in_transaction() const;
-  bool contains_table(const std::string &table_name);
+  bool contains_table(const std::string &table_name, std::string &error);
   bool execute_query(const std::string &sql, std::string &error);
   int select_sum_or_count(const std::string &sql, std::string &error);
   std::shared_ptr<rows_iterator> select_rows(const std::string &sql, std::string &error);
