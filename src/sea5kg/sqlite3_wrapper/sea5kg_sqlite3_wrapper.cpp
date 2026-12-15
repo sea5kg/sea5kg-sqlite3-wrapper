@@ -463,7 +463,7 @@ int database_file::select_sum_or_count(const std::string &sql, std::string &erro
 
 std::shared_ptr<rows_iterator> database_file::select_rows(const std::string &sql, std::string &error) {
   if (!is_opened()) {
-    // error = "Database not opened";
+    error = "Database not opened";
     return nullptr;
   }
   sqlite3 *db = (sqlite3 *)m_db;

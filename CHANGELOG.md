@@ -15,6 +15,7 @@
 - Added check chain updates on open database with error
 - Removed unused 'weight' from database_update
 - Fixed unicode symbols in '__file_exists', '__dir_exists', '__make_dir' and redesign to std::filesystem
+- Uncommented error in select_rows when try on not opened database
 
 ## [v0.1.1] - 2026-09-22 (2026 Sept 22)
 
