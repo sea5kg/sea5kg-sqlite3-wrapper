@@ -117,8 +117,6 @@ public:
   );
   const database_update_info &info();
   const std::string &db_name() const;
-  void set_weight(int weight);
-  int weight();
   virtual bool apply_update(database_file *db, std::string &error) = 0;
 
 protected:
@@ -127,7 +125,6 @@ protected:
 private:
   database_update_info m_update_info;
   std::string m_db_name;
-  int m_weight;
 };
 
 #define CLASS_DATABASE_UPDATE_BEGIN(class_name, ver_from, ver_to, description) \

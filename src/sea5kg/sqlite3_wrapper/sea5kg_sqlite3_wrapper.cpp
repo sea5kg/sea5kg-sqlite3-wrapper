@@ -230,14 +230,6 @@ const std::string &database_update::db_name() const {
   return m_db_name;
 };
 
-void database_update::set_weight(int weight) {
-  m_weight = weight;
-}
-
-int database_update::weight() {
-  return m_weight;
-}
-
 class impl_rows_iterator : public rows_iterator {
 public:
   impl_rows_iterator();

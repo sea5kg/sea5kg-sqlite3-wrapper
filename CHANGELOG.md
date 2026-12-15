@@ -13,6 +13,7 @@
 - Added new class 'query_param'
 - Extended 'contains_table' new argument error if return false
 - Added check chain updates on open database with error
+- Removed unused 'weight' from database_update
 
 ## [v0.1.1] - 2026-09-22 (2026 Sept 22)
 
