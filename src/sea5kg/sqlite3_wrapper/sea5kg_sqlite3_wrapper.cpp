@@ -458,12 +458,18 @@ bool database_file::install_updates(std::string &error) {
         if (sVersionFrom == installedVersionsTo[iv]) {
           auto it = std::find(installedVersionsTo.begin(), installedVersionsTo.end(), sVersionTo);
           if (it == installedVersionsTo.end()) {
-            if (!upd->apply_update(this, error)) {
-              error +=
-                " (Could not install update " + upd->info().version_from() + " -> " + upd->info().version_to() + ")";
+            if (!this->execute_query("BEGIN IMMEDIATE;", error)) {
+              error += " (Could not start the transaction for the update " + sVersionFrom + " -> " + sVersionTo + ")";
               return false;
             }
-            if (!insert_db_version(upd->info(), error)) {
+            bool installed = upd->apply_update(this, error) && insert_db_version(upd->info(), error);
+            if (installed) {
+              installed = this->execute_query("COMMIT;", error);
+            }
+            if (!installed) {
+              std::string error_of_rollback;
+              this->execute_query("ROLLBACK;", error_of_rollback); // the update is undone as a whole
+              error += " (Could not install update " + sVersionFrom + " -> " + sVersionTo + ")";
               return false;
             }
             installedNewUpdates.push_back(sVersionTo);

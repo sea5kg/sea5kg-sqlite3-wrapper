@@ -4,6 +4,7 @@
 
 - Fixed logic has_error
 - Fixed compilation for windows (g++-mingw)
+- Added transaction on install_updates
 
 ## [v0.1.1] - 2026-09-22 (2026 Sept 22)
 
