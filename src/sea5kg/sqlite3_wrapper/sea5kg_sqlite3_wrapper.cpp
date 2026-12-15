@@ -424,17 +424,26 @@ bool database_file::open(std::string &error) {
   }
   m_db = db;
 
-  if (!create_table_db_version(error)) {
+  // Everything the opening changes goes in one transaction: when an update fails, the
+  // file stays as it was - also a file of another program (it would get db_version otherwise)
+  if (!this->begin_transaction(error)) {
+    close();
+    return false;
+  }
+
+  bool bReady = create_table_db_version(error) && install_updates(error);
+  if (bReady) {
+    bReady = this->commit(error);
+  }
+
+  if (!bReady) {
+    std::string error_of_rollback;
+    this->rollback(error_of_rollback);
     close();
     return false;
   }
 
   if (!copy_database_to_backup(error)) {
-    close();
-    return false;
-  }
-
-  if (!install_updates(error)) {
     close();
     return false;
   }
@@ -628,17 +637,25 @@ bool database_file::install_updates(std::string &error) {
         if (sVersionFrom == installedVersionsTo[iv]) {
           auto it = std::find(installedVersionsTo.begin(), installedVersionsTo.end(), sVersionTo);
           if (it == installedVersionsTo.end()) {
-            if (!this->execute_query("BEGIN IMMEDIATE;", error)) {
+            std::string sSavepoint = "update_"; // the name: letters and digits only
+            for (char c : sVersionTo) {
+              if (std::isalnum(static_cast<unsigned char>(c)) != 0) {
+                sSavepoint += c;
+              }
+            }
+            if (!this->execute_query("SAVEPOINT " + sSavepoint + ";", error)) {
               error += " (Could not start the transaction for the update " + sVersionFrom + " -> " + sVersionTo + ")";
               return false;
             }
             bool installed = upd->apply_update(this, error) && insert_db_version(upd->info(), error);
             if (installed) {
-              installed = this->execute_query("COMMIT;", error);
+              installed = this->execute_query("RELEASE " + sSavepoint + ";", error);
             }
             if (!installed) {
               std::string error_of_rollback;
-              this->execute_query("ROLLBACK;", error_of_rollback); // the update is undone as a whole
+              // the update is undone as a whole
+              this->execute_query("ROLLBACK TO " + sSavepoint + ";", error_of_rollback);
+              this->execute_query("RELEASE " + sSavepoint + ";", error_of_rollback);
               error += " (Could not install update " + sVersionFrom + " -> " + sVersionTo + ")";
               return false;
             }
