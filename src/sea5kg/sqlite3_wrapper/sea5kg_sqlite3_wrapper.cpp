@@ -214,6 +214,9 @@ public:
   virtual bool is_null(int column_idx) override;
   virtual std::string as_string(int column_idx) override;
   virtual long as_long(int column_idx) override;
+  virtual long long as_int64(int column_idx) override;
+  virtual double as_double(int column_idx) override;
+  virtual int column_count() override;
 
 private:
   sqlite3_stmt *m_stmt;
@@ -252,6 +255,18 @@ std::string impl_rows_iterator::as_string(int column_idx) {
 
 long impl_rows_iterator::as_long(int column_idx) {
   return sqlite3_column_int64(m_stmt, column_idx);
+}
+
+long long impl_rows_iterator::as_int64(int column_idx) {
+  return sqlite3_column_int64(m_stmt, column_idx);
+}
+
+double impl_rows_iterator::as_double(int column_idx) {
+  return sqlite3_column_double(m_stmt, column_idx);
+}
+
+int impl_rows_iterator::column_count() {
+  return sqlite3_column_count(m_stmt);
 }
 
 // ---------------------------------------------------------------------

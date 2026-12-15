@@ -158,6 +158,9 @@ public:
   virtual bool is_null(int column_idx) = 0;
   virtual std::string as_string(int column_idx) = 0;
   virtual long as_long(int column_idx) = 0;
+  virtual long long as_int64(int column_idx) = 0; // long is 32 bits on windows
+  virtual double as_double(int column_idx) = 0;
+  virtual int column_count() = 0; // how many columns the select gives
 };
 
 class database_file {
