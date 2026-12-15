@@ -272,6 +272,11 @@ int impl_rows_iterator::column_count() {
 
 namespace {
 
+std::string sql_for_error(const std::string &sql) {
+  const size_t nMax = 200;
+  return sql.size() > nMax ? sql.substr(0, nMax) + "..." : sql;
+}
+
 bool bind_params(sqlite3_stmt *stmt, const std::vector<query_param> &params, std::string &error) {
   int expected = sqlite3_bind_parameter_count(stmt);
   if (expected != (int)params.size()) {
@@ -304,14 +309,14 @@ bool prepare_with_params(
 ) {
   const char *tail = nullptr;
   if (sqlite3_prepare_v2(db, sql.c_str(), -1, stmt, &tail) != SQLITE_OK) {
-    error = "Failed to prepare the query with parameters: '" + std::string(sqlite3_errmsg(db)) + "'. SQL: '" + sql + "'";
+    error = "Failed to prepare the query with parameters: '" + std::string(sqlite3_errmsg(db)) + "'. SQL: '" + sql_for_error(sql) + "'";
     return false;
   }
   while (tail != nullptr && *tail != '\0' && (std::isspace(static_cast<unsigned char>(*tail)) != 0 || *tail == ';')) {
     tail++;
   }
   if (tail != nullptr && *tail != '\0') {
-    error = "A query with parameters is one statement. SQL: '" + sql + "'";
+    error = "A query with parameters is one statement. SQL: '" + sql_for_error(sql) + "'";
     sqlite3_finalize(*stmt);
     *stmt = nullptr;
     return false;
@@ -508,7 +513,7 @@ bool database_file::execute_query(const std::string &sql, std::string &error) {
   int ret = sqlite3_exec(db, sql.c_str(), 0, 0, &errMsg);
   if (ret != SQLITE_OK) {
     error = "Problem with execute sql=query: '" +
-            std::string(errMsg != nullptr ? errMsg : sqlite3_errmsg(db)) + "'. Incoming SQL: " + sql;
+            std::string(errMsg != nullptr ? errMsg : sqlite3_errmsg(db)) + "'. Incoming SQL: " + sql_for_error(sql);
     sqlite3_free(errMsg);
     if (!wasInTransaction && sqlite3_get_autocommit(db) == 0) {
       // the query opened a transaction by its own "BEGIN" and did not get to its "COMMIT":
@@ -538,9 +543,9 @@ bool database_file::execute_query(const std::string &sql, const std::vector<quer
   bool ok = ret == SQLITE_DONE; // a row would be a SELECT: select_rows is for it
   if (!ok) {
     error = ret == SQLITE_ROW
-                ? "The query with parameters returns rows: select_rows is for such a query. SQL: '" + sql + "'"
+                ? "The query with parameters returns rows: select_rows is for such a query. SQL: '" + sql_for_error(sql) + "'"
                 : "Problem with execute the query with parameters: '" + std::string(sqlite3_errmsg(db)) +
-                      "'. SQL: '" + sql + "'";
+                      "'. SQL: '" + sql_for_error(sql) + "'";
   }
   sqlite3_finalize(stmt);
   return ok;
@@ -556,13 +561,13 @@ int database_file::select_sum_or_count(const std::string &sql, std::string &erro
   int ret = sqlite3_prepare_v2(db, sql.c_str(), -1, &stmt, NULL);
   // prepare the statement
   if (ret != SQLITE_OK) {
-    error = "Failed to prepare select count: '" + std::string(sqlite3_errmsg(db)) + "'. SQL: '" + sql + "'";
+    error = "Failed to prepare select count: '" + std::string(sqlite3_errmsg(db)) + "'. SQL: '" + sql_for_error(sql) + "'";
     return -1;
   }
   // step to 1st row of data
   ret = sqlite3_step(stmt);
   if (ret != SQLITE_ROW) { // see documentation, this can return more values as success
-    error = "Failed to step for select count or sum: '" + std::string(sqlite3_errmsg(db)) + "'. SQL: '" + sql + "'";
+    error = "Failed to step for select count or sum: '" + std::string(sqlite3_errmsg(db)) + "'. SQL: '" + sql_for_error(sql) + "'";
     return -1;
   }
   int nRet = sqlite3_column_int(stmt, 0);
@@ -584,7 +589,7 @@ bool database_file::select_sum_or_count(const std::string &sql, const std::vecto
     return false;
   }
   if (sqlite3_step(stmt) != SQLITE_ROW) {
-    error = "Failed to step for select count or sum: '" + std::string(sqlite3_errmsg(db)) + "'. SQL: '" + sql + "'";
+    error = "Failed to step for select count or sum: '" + std::string(sqlite3_errmsg(db)) + "'. SQL: '" + sql_for_error(sql) + "'";
     sqlite3_finalize(stmt);
     return false;
   }
@@ -603,7 +608,7 @@ std::shared_ptr<rows_iterator> database_file::select_rows(const std::string &sql
   int res = sqlite3_prepare_v2(db, sql.c_str(), -1, &stmt, NULL);
   // prepare the statement
   if (res != SQLITE_OK) {
-    error = "Failed to prepare select rows: '" + std::string(sqlite3_errmsg(db)) + "'. SQL: " + sql;
+    error = "Failed to prepare select rows: '" + std::string(sqlite3_errmsg(db)) + "'. SQL: " + sql_for_error(sql);
     return nullptr;
   }
   auto ret = std::make_shared<impl_rows_iterator>();
@@ -622,11 +627,11 @@ bool database_file::install_updates(std::string &error) {
   std::vector<database_update_info> installedUpdates;
   {
     sqlite3_stmt *pQuery = nullptr;
-    const std::string sSqlCurrentVersion =
+    const std::string sql =
       "SELECT version_from, version_to, description FROM db_version ORDER BY rowid";
-    int ret = sqlite3_prepare_v2(db, sSqlCurrentVersion.c_str(), -1, &pQuery, NULL);
+    int ret = sqlite3_prepare_v2(db, sql.c_str(), -1, &pQuery, NULL);
     if (ret != SQLITE_OK) {
-      error = "Failed to prepare: " + std::string(sqlite3_errmsg(db)) + "\n SQL-query: " + sSqlCurrentVersion;
+      error = "Failed to prepare: " + std::string(sqlite3_errmsg(db)) + "\n SQL-query: " + sql_for_error(sql);
       return false;
     }
     ret = sqlite3_step(pQuery);
