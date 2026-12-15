@@ -20,6 +20,7 @@
 - Fixed work with unicode paths
 - Added new method 'select_sum_or_count' with parameters and old method marked as deprecated. Redesign using to a new method.
 - Added rollback on open (if database is alien and on some update has error rollback all changes)
+- Added new method 'execute_query' with parameters and old method marked as deprecated. Redesign using to a new method.
 
 ## [v0.1.1] - 2026-09-22 (2026 Sept 22)
 

@@ -470,7 +470,7 @@ bool database_file::begin_transaction(std::string &error) {
     error = "The transaction is open already";
     return false;
   }
-  return this->execute_query("BEGIN IMMEDIATE;", error);
+  return this->execute_query("BEGIN IMMEDIATE;", {}, error);
 }
 
 bool database_file::commit(std::string &error) {
@@ -479,7 +479,7 @@ bool database_file::commit(std::string &error) {
     error = "There is no transaction to commit";
     return false;
   }
-  return this->execute_query("COMMIT;", error);
+  return this->execute_query("COMMIT;", {}, error);
 }
 
 bool database_file::rollback(std::string &error) {
@@ -487,7 +487,7 @@ bool database_file::rollback(std::string &error) {
   if (!is_in_transaction()) {
     return true; // there is nothing to undo
   }
-  return this->execute_query("ROLLBACK;", error);
+  return this->execute_query("ROLLBACK;", {}, error);
 }
 
 bool database_file::is_in_transaction() const {
@@ -518,6 +518,32 @@ bool database_file::execute_query(const std::string &sql, std::string &error) {
     return false;
   }
   return true;
+}
+
+bool database_file::execute_query(const std::string &sql, const std::vector<query_param> &params,
+                                  std::string &error) {
+  if (!is_opened()) {
+    error = "Database not opened";
+    return false;
+  }
+  if (!copy_database_to_backup(error)) {
+    return false;
+  }
+  sqlite3 *db = (sqlite3 *)m_db;
+  sqlite3_stmt *stmt = nullptr;
+  if (!prepare_with_params(db, sql, params, &stmt, error)) {
+    return false;
+  }
+  int ret = sqlite3_step(stmt);
+  bool ok = ret == SQLITE_DONE; // a row would be a SELECT: select_rows is for it
+  if (!ok) {
+    error = ret == SQLITE_ROW
+                ? "The query with parameters returns rows: select_rows is for such a query. SQL: '" + sql + "'"
+                : "Problem with execute the query with parameters: '" + std::string(sqlite3_errmsg(db)) +
+                      "'. SQL: '" + sql + "'";
+  }
+  sqlite3_finalize(stmt);
+  return ok;
 }
 
 int database_file::select_sum_or_count(const std::string &sql, std::string &error) {
@@ -643,19 +669,19 @@ bool database_file::install_updates(std::string &error) {
                 sSavepoint += c;
               }
             }
-            if (!this->execute_query("SAVEPOINT " + sSavepoint + ";", error)) {
+            if (!this->execute_query("SAVEPOINT " + sSavepoint + ";", {}, error)) {
               error += " (Could not start the transaction for the update " + sVersionFrom + " -> " + sVersionTo + ")";
               return false;
             }
             bool installed = upd->apply_update(this, error) && insert_db_version(upd->info(), error);
             if (installed) {
-              installed = this->execute_query("RELEASE " + sSavepoint + ";", error);
+              installed = this->execute_query("RELEASE " + sSavepoint + ";", {}, error);
             }
             if (!installed) {
               std::string error_of_rollback;
               // the update is undone as a whole
-              this->execute_query("ROLLBACK TO " + sSavepoint + ";", error_of_rollback);
-              this->execute_query("RELEASE " + sSavepoint + ";", error_of_rollback);
+              this->execute_query("ROLLBACK TO " + sSavepoint + ";", {}, error_of_rollback);
+              this->execute_query("RELEASE " + sSavepoint + ";", {}, error_of_rollback);
               error += " (Could not install update " + sVersionFrom + " -> " + sVersionTo + ")";
               return false;
             }
@@ -680,18 +706,12 @@ bool database_file::insert_db_version(const database_update_info &info, std::str
     error = "Database not opened";
     return false;
   }
-  // TODO escaping
-  long nCurrentTime =
+  long long nCurrentTime =
     std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
-  std::string sql = "INSERT INTO "
-                    "db_version(version_from, version_to, description, dt) "
-                    "VALUES(\"" +
-                    info.version_from() + "\", \"" + info.version_to() + "\", \"" + info.description() + "\", " +
-                    std::to_string(nCurrentTime) + ")";
-  if (!this->execute_query(sql, error)) {
-    return false;
-  }
-  return true;
+  return this->execute_query(
+      "INSERT INTO db_version (version_from, version_to, description, dt) VALUES (?, ?, ?, ?)",
+      {info.version_from(), info.version_to(), info.description(), nCurrentTime}, error
+  );
 }
 
 bool database_file::copy_database_to_backup(std::string &error) {
