@@ -322,6 +322,20 @@ database_file::database_file(
     }
   }
 
+  // check chain updates
+  for (const auto &upd : m_db_updates) {
+    const std::string &sVersionFrom = upd->info().version_from();
+    bool bHasPredecessor = sVersionFrom == m_initial_version;
+    for (const auto &other : m_db_updates) {
+      bHasPredecessor = bHasPredecessor || other->info().version_to() == sVersionFrom;
+    }
+    if (!bHasPredecessor) {
+      m_last_error = "The update " + sVersionFrom + " -> " + upd->info().version_to() +
+                     " can not be applied: no update brings the base to " + sVersionFrom;
+      return;
+    }
+  }
+
   if (!__dir_exists(db_dir)) {
     m_last_error = "Not found db dir: " + db_dir;
     return;
