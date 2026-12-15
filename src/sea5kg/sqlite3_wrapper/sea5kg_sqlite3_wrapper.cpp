@@ -419,7 +419,7 @@ bool database_file::open(std::string &error) {
   // TODO if could not open but has backup try open backup
   // sqlite3 *db = (sqlite3 *)m_db;
   sqlite3 *db = nullptr;
-  int nRet = sqlite3_open_v2(m_filepath.c_str(), &db, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE, NULL);
+  int nRet = sqlite3_open_v2(m_filepath.c_str(), &db, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX, NULL);
   if (nRet != SQLITE_OK) {
     error = "Failed to open database " + m_filepath + ": " +
             (db != nullptr ? sqlite3_errmsg(db) : "code " + std::to_string(nRet));
@@ -428,6 +428,8 @@ bool database_file::open(std::string &error) {
     return false;
   }
   m_db = db;
+
+  sqlite3_busy_timeout(db, 5000);
 
   // Everything the opening changes goes in one transaction: when an update fails, the
   // file stays as it was - also a file of another program (it would get db_version otherwise)

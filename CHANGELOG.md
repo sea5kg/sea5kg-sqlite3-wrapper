@@ -23,6 +23,7 @@
 - Added new method 'execute_query' with parameters and old method marked as deprecated. Redesign using to a new method.
 - Added limit first 200 symbols for a print original sql query in errors
 - Renamed 'execute_query' to 'execute_queries'. Added new method 'execute_query' with parameters.
+- Added 'SQLITE_OPEN_FULLMUTEX' on open sqlite database file.
 
 ## [v0.1.1] - 2026-09-22 (2026 Sept 22)
 
