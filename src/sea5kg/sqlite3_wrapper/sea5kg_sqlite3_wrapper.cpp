@@ -204,6 +204,7 @@ public:
   void set_stmt(sqlite3_stmt *stmt);
   void *stmt();
   virtual bool next() override;
+  virtual bool is_null(int column_idx) override;
   virtual std::string as_string(int column_idx) override;
   virtual long as_long(int column_idx) override;
 
@@ -233,8 +234,13 @@ bool impl_rows_iterator::next() {
   return sqlite3_step(m_stmt) == SQLITE_ROW;
 }
 
+bool impl_rows_iterator::is_null(int column_idx) {
+  return sqlite3_column_type(m_stmt, column_idx) == SQLITE_NULL;
+}
+
 std::string impl_rows_iterator::as_string(int column_idx) {
-  return std::string((const char *)sqlite3_column_text(m_stmt, column_idx));
+  const unsigned char *value = sqlite3_column_text(m_stmt, column_idx);
+  return value != nullptr ? std::string((const char *)value) : "";
 }
 
 long impl_rows_iterator::as_long(int column_idx) {

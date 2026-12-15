@@ -129,7 +129,9 @@ private:
 
 class rows_iterator {
 public:
+  virtual ~rows_iterator() = default;
   virtual bool next() = 0;
+  virtual bool is_null(int column_idx) = 0;
   virtual std::string as_string(int column_idx) = 0;
   virtual long as_long(int column_idx) = 0;
 };
