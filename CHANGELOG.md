@@ -17,6 +17,7 @@
 - Fixed unicode symbols in '__file_exists', '__dir_exists', '__make_dir' and redesign to std::filesystem
 - Uncommented error in select_rows when try on not opened database
 - Extended rows_iterator 'as_int64', 'as_double', 'column_count'
+- Fixed work with unicode paths
 
 ## [v0.1.1] - 2026-09-22 (2026 Sept 22)
 

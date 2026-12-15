@@ -112,13 +112,13 @@ bool __copy_file(const std::string &sSourceFilename, const std::string &sTargetF
     return false;
   }
 
-  std::ifstream src(sSourceFilename, std::ios::binary);
+  std::ifstream src(std::filesystem::u8path(sSourceFilename), std::ios::binary);
   if (!src.is_open()) {
     // WsjcppLog::err("copyFile", "Could not open file '" + sSourceFilename + "' for read");
     return false;
   }
 
-  std::ofstream dst(sTargetFilename, std::ios::binary);
+  std::ofstream dst(std::filesystem::u8path(sTargetFilename), std::ios::binary);
   if (!dst.is_open()) {
     // WsjcppLog::err("copyFile", "Could not open file '" + sTargetFilename + "' for write");
     return false;
@@ -612,7 +612,7 @@ bool database_file::copy_database_to_backup(std::string &error) {
   int nMaxBackupsFiles = 9;
   std::string sFilebackup = m_basename_backup_filepath + "." + std::to_string(nMaxBackupsFiles);
   if (__file_exists(sFilebackup)) {
-    if (!std::filesystem::remove(sFilebackup)) {
+    if (!std::filesystem::remove(std::filesystem::u8path(sFilebackup))) {
       error = "Could not remove file " + sFilebackup;
       return false;
     }
@@ -621,7 +621,9 @@ bool database_file::copy_database_to_backup(std::string &error) {
     std::string sFilebackupFrom = m_basename_backup_filepath + "." + std::to_string(i);
     std::string sFilebackupTo = m_basename_backup_filepath + "." + std::to_string(i + 1);
     if (__file_exists(sFilebackupFrom)) {
-      if (std::rename(sFilebackupFrom.c_str(), sFilebackupTo.c_str())) {
+      std::error_code ecOfRename;
+      std::filesystem::rename(std::filesystem::u8path(sFilebackupFrom), std::filesystem::u8path(sFilebackupTo), ecOfRename);
+      if (ecOfRename) {
         error = "Could not rename from " + sFilebackupFrom + " to " + sFilebackupTo;
         return false;
       }
