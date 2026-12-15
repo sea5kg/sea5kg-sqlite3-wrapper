@@ -179,14 +179,16 @@ public:
   bool rollback(std::string &error); // return true, if transaction not exists
   bool is_in_transaction() const;
   bool contains_table(const std::string &table_name, std::string &error);
-  // DEPRECATED: the values are glued into the text of the sql. Use the variant with parameters
-  [[deprecated("use the variant with query_param")]] bool execute_query(const std::string &sql, std::string &error);
+  bool execute_queries(const std::string &sql, std::string &error);
+  bool execute_queries_in_transaction(const std::string &sql, std::string &error);
   bool execute_query(const std::string &sql, const std::vector<query_param> &params, std::string &error);
   // DEPRECATED: the values are glued into the text of the sql. Use the variant with parameters
   [[deprecated("use the variant with query_param")]] int select_sum_or_count(const std::string &sql, std::string &error);
   bool select_sum_or_count(const std::string &sql, const std::vector<query_param> &params, long long &value, std::string &error);
 
-  std::shared_ptr<rows_iterator> select_rows(const std::string &sql, std::string &error);
+  // DEPRECATED: the values are glued into the text of the sql. Use the variant with parameters
+  [[deprecated("use the variant with query_param")]] std::shared_ptr<rows_iterator> select_rows(const std::string &sql, std::string &error);
+  std::shared_ptr<rows_iterator> select_rows(const std::string &sql, const std::vector<query_param> &params, std::string &error);
   bool copy_database_to_backup(std::string &error);
   bool has_error(std::string &error);
 

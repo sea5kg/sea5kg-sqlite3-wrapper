@@ -30,7 +30,7 @@
 
 CLASS_DATABASE_UPDATE_BEGIN(db_users, initial, v001, "Init table users") {
   // IF NOT EXISTS
-  return db->execute_query(
+  return db->execute_queries(
     "CREATE TABLE IF NOT EXISTS users ( "
     "  id INTEGER PRIMARY KEY AUTOINCREMENT,"
     "  uuid VARCHAR(36) NOT NULL,"
@@ -45,7 +45,7 @@ CLASS_DATABASE_UPDATE_BEGIN(db_users, initial, v001, "Init table users") {
 }
 CLASS_DATABASE_UPDATE_NEXT(db_users, v001, v002, "Init table roles") {
   // IF NOT EXISTS
-  return db->execute_query(
+  return db->execute_queries(
     "CREATE TABLE IF NOT EXISTS roles ( "
     "  id INTEGER PRIMARY KEY AUTOINCREMENT,"
     "  role VARCHAR(36) NOT NULL"
@@ -80,18 +80,18 @@ int main() {
     return -1;
   }
 
-  if (!db.execute_query("DELETE FROM users;", error)) {
+  if (!db.execute_queries("DELETE FROM users;", error)) {
     std::cerr << "Could not delete records from users. Error: " << error << std::endl;
     return -1;
   }
 
-  if (!db.execute_query("DELETE FROM roles;", error)) {
+  if (!db.execute_queries("DELETE FROM roles;", error)) {
     std::cerr << "Could not delete records from roles. Error: " << error << std::endl;
     return -1;
   }
 
   // execute request on no existing table
-  if (db.execute_query("DELETE FROM roles_some_non_existing_table;", error)) {
+  if (db.execute_queries("DELETE FROM roles_some_non_existing_table;", error)) {
     std::cerr << "Why we can delete records on non existsing table. Error: " << error << std::endl;
     return -1;
   } else {
@@ -102,40 +102,51 @@ int main() {
     }
   }
 
-  int count = db.select_sum_or_count("SELECT COUNT(*) FROM roles;", error);
+  long long count = 0;
+  if (!db.select_sum_or_count("SELECT COUNT(*) FROM roles;", {}, count, error)) {
+    std::cerr << "Error: " << error << std::endl;
+    return -1;
+  }
   if (count != 0) {
     std::cerr << "Expected roles is 0 but got: " << count << ", Error: " << error << std::endl;
     return -1;
   }
 
-  if (!db.execute_query("INSERT INTO roles(role) VALUES('role1');", error)) {
+  if (!db.execute_query("INSERT INTO roles(role) VALUES(?);", {"role1"}, error)) {
     std::cerr << "Could not insert 'role1' to roles. Error: " << error << std::endl;
     return -1;
   }
 
-  count = db.select_sum_or_count("SELECT COUNT(*) FROM roles;", error);
+
+  if (!db.select_sum_or_count("SELECT COUNT(*) FROM roles;", {}, count, error)) {
+    std::cerr << "Error: " << error << std::endl;
+    return -1;
+  }
   if (count != 1) {
     std::cerr << "Expected roles is 1 but got: " << count << ", Error: " << error << std::endl;
     return -1;
   }
 
-  if (!db.execute_query("INSERT INTO roles(role) VALUES('role2');", error)) {
+  if (!db.execute_query("INSERT INTO roles(role) VALUES(?);", {"role2"}, error)) {
     std::cerr << "Could not insert 'role2' to roles. Error: " << error << std::endl;
     return -1;
   }
 
-  if (!db.execute_query("INSERT INTO roles(role) VALUES('role3');", error)) {
+  if (!db.execute_query("INSERT INTO roles(role) VALUES(?);", {"role3"}, error)) {
     std::cerr << "Could not insert 'role3' to roles. Error: " << error << std::endl;
     return -1;
   }
 
-  count = db.select_sum_or_count("SELECT COUNT(*) FROM roles;", error);
+  if (!db.select_sum_or_count("SELECT COUNT(*) FROM roles;", {}, count, error)) {
+    std::cerr << "Error: " << error << std::endl;
+    return -1;
+  }
   if (count != 3) {
     std::cerr << "Expected roles is 3 but got: " << count << ", Error: " << error << std::endl;
     return -1;
   }
 
-  auto it = db.select_rows("SELECT id, role FROM roles;", error);
+  auto it = db.select_rows("SELECT id, role FROM roles;", {}, error);
   if (it == nullptr) {
     std::cerr << "Unexpected error for select, Error: " << error << std::endl;
     return -1;

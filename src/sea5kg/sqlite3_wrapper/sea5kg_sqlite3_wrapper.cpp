@@ -499,7 +499,7 @@ bool database_file::is_in_transaction() const {
   return is_opened() && sqlite3_get_autocommit((sqlite3 *)m_db) == 0;
 }
 
-bool database_file::execute_query(const std::string &sql, std::string &error) {
+bool database_file::execute_queries(const std::string &sql, std::string &error) {
   if (!is_opened()) {
     error = "Database not opened";
     return false;
@@ -523,6 +523,18 @@ bool database_file::execute_query(const std::string &sql, std::string &error) {
     return false;
   }
   return true;
+}
+
+bool database_file::execute_queries_in_transaction(const std::string &sql, std::string &error) {
+  if (!this->begin_transaction(error)) {
+    return false;
+  }
+  if (!this->execute_queries(sql, error)) {
+    std::string error_of_rollback;
+    this->rollback(error_of_rollback); // the reason of the script is kept, not of the rollback
+    return false;
+  }
+  return this->commit(error);
 }
 
 bool database_file::execute_query(const std::string &sql, const std::vector<query_param> &params,
@@ -613,6 +625,23 @@ std::shared_ptr<rows_iterator> database_file::select_rows(const std::string &sql
   }
   auto ret = std::make_shared<impl_rows_iterator>();
   ret->set_stmt(stmt);
+  return ret;
+}
+
+std::shared_ptr<rows_iterator> database_file::select_rows(const std::string &sql,
+                                                          const std::vector<query_param> &params,
+                                                          std::string &error) {
+  if (!is_opened()) {
+    error = "Database not opened";
+    return nullptr;
+  }
+  sqlite3 *db = (sqlite3 *)m_db;
+  sqlite3_stmt *stmt = nullptr;
+  if (!prepare_with_params(db, sql, params, &stmt, error)) {
+    return nullptr;
+  }
+  auto ret = std::make_shared<impl_rows_iterator>();
+  ret->set_stmt(stmt); // the iterator finalizes the statement in its destructor
   return ret;
 }
 
