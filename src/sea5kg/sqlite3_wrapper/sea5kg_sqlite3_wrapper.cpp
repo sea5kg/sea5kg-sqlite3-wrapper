@@ -31,8 +31,6 @@
 #include <fstream>
 #include <iostream>
 #include <sqlite3.h>
-#include <sys/stat.h>
-#include <sys/types.h>
 
 namespace sea5kg {
 
@@ -88,43 +86,19 @@ const std::string &database_update_info::description() const {
 }
 
 bool __file_exists(const std::string &filepath) {
-  struct stat st;
-  bool _exists = (stat(filepath.c_str(), &st) == 0);
-  if (_exists) {
-    return (st.st_mode & S_IFDIR) == 0;
-  }
-  return false;
+  std::error_code ec;
+  return std::filesystem::is_regular_file(std::filesystem::u8path(filepath), ec);
 }
 
 bool __dir_exists(const std::string &sDirname) {
-  struct stat st;
-  bool bExists = (stat(sDirname.c_str(), &st) == 0);
-  if (bExists) {
-    return (st.st_mode & S_IFDIR) != 0;
-  }
-  return false;
+  std::error_code ec;
+  return std::filesystem::is_directory(std::filesystem::u8path(sDirname), ec);
 }
 
 bool __make_dir(const std::string &sDirname) {
-  struct stat st;
-
-  const std::filesystem::path dir{sDirname};
-  std::filesystem::create_directory(dir);
-
-  #if defined(_WIN32) || defined(_WIN64)
-  int nStatus = mkdir(sDirname.c_str());
-  #else
-  int nStatus = mkdir(sDirname.c_str(), S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH);
-  #endif
-  if (nStatus == 0) {
-    return true;
-  }
-  if (nStatus == EACCES) {
-    std::cout << "FAILED create folder " << sDirname << std::endl;
-    return false;
-  }
-  // std::cout << "nStatus: " << nStatus << std::endl;
-  return true;
+  std::error_code ec;
+  std::filesystem::create_directories(std::filesystem::u8path(sDirname), ec);
+  return !ec; // true also when the directory is there already
 }
 
 bool __copy_file(const std::string &sSourceFilename, const std::string &sTargetFilename) {
