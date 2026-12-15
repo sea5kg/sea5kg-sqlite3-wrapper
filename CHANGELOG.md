@@ -18,6 +18,7 @@
 - Uncommented error in select_rows when try on not opened database
 - Extended rows_iterator 'as_int64', 'as_double', 'column_count'
 - Fixed work with unicode paths
+- Added new method 'select_sum_or_count' with parameters and old method marked as deprecated. Redesign using to a new method.
 
 ## [v0.1.1] - 2026-09-22 (2026 Sept 22)
 

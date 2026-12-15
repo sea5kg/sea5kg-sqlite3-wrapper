@@ -30,6 +30,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <cctype>
 #include <sqlite3.h>
 
 namespace sea5kg {
@@ -269,6 +270,63 @@ int impl_rows_iterator::column_count() {
   return sqlite3_column_count(m_stmt);
 }
 
+namespace {
+
+bool bind_params(sqlite3_stmt *stmt, const std::vector<query_param> &params, std::string &error) {
+  int expected = sqlite3_bind_parameter_count(stmt);
+  if (expected != (int)params.size()) {
+    error = "The query has " + std::to_string(expected) + " '?' and got " +
+            std::to_string(params.size()) + " parameter(s)";
+    return false;
+  }
+  for (int i = 0; i < (int)params.size(); i++) {
+    const query_param &param = params[i];
+    int ret = SQLITE_OK;
+    if (param.is_null()) {
+      ret = sqlite3_bind_null(stmt, i + 1);
+    } else if (param.is_number()) {
+      ret = sqlite3_bind_int64(stmt, i + 1, param.number());
+    } else {
+      const std::string &text = param.text();
+      ret = sqlite3_bind_text(stmt, i + 1, text.c_str(), (int)text.size(), SQLITE_TRANSIENT);
+    }
+    if (ret != SQLITE_OK) {
+      error = "Could not bind the parameter " + std::to_string(i + 1) + ": " + sqlite3_errmsg(sqlite3_db_handle(stmt));
+      return false;
+    }
+  }
+  return true;
+}
+
+// prepares the one statement of the sql with its parameters; the statement is finalized by the caller
+bool prepare_with_params(
+    sqlite3 *db, const std::string &sql, const std::vector<query_param> &params, sqlite3_stmt **stmt, std::string &error
+) {
+  const char *tail = nullptr;
+  if (sqlite3_prepare_v2(db, sql.c_str(), -1, stmt, &tail) != SQLITE_OK) {
+    error = "Failed to prepare the query with parameters: '" + std::string(sqlite3_errmsg(db)) + "'. SQL: '" + sql + "'";
+    return false;
+  }
+  while (tail != nullptr && *tail != '\0' && (std::isspace(static_cast<unsigned char>(*tail)) != 0 || *tail == ';')) {
+    tail++;
+  }
+  if (tail != nullptr && *tail != '\0') {
+    error = "A query with parameters is one statement. SQL: '" + sql + "'";
+    sqlite3_finalize(*stmt);
+    *stmt = nullptr;
+    return false;
+  }
+  if (!bind_params(*stmt, params, error)) {
+    sqlite3_finalize(*stmt);
+    *stmt = nullptr;
+    return false;
+  }
+  return true;
+}
+
+} // namespace
+
+
 // ---------------------------------------------------------------------
 // database_file
 
@@ -337,9 +395,11 @@ const std::string &database_file::filepath() const {
 
 bool database_file::contains_table(const std::string &table_name, std::string &error) {
   sqlite3 *db = (sqlite3 *)m_db;
-  std::string sSqlCheckVersionTable =
-    "SELECT count(*) FROM sqlite_master WHERE type='table' AND name='" + table_name + "';";
-  int cnt = select_sum_or_count(sSqlCheckVersionTable.c_str(), error);
+  long long cnt = 0;
+  if (!select_sum_or_count("SELECT count(*) FROM sqlite_master WHERE type='table' AND name = ?", {table_name}, cnt, error)) {
+    error = "Could not say whether the table " + table_name + " is there: " + error;
+    return false;
+  }
   return cnt == 1;
 }
 
@@ -474,6 +534,28 @@ int database_file::select_sum_or_count(const std::string &sql, std::string &erro
   if (stmt != nullptr)
     sqlite3_finalize(stmt);
   return nRet;
+}
+
+bool database_file::select_sum_or_count(const std::string &sql, const std::vector<query_param> &params, long long &value, std::string &error) {
+  value = 0;
+  error.clear();
+  if (!is_opened()) {
+    error = "Database not opened";
+    return false;
+  }
+  sqlite3 *db = (sqlite3 *)m_db;
+  sqlite3_stmt *stmt = nullptr;
+  if (!prepare_with_params(db, sql, params, &stmt, error)) {
+    return false;
+  }
+  if (sqlite3_step(stmt) != SQLITE_ROW) {
+    error = "Failed to step for select count or sum: '" + std::string(sqlite3_errmsg(db)) + "'. SQL: '" + sql + "'";
+    sqlite3_finalize(stmt);
+    return false;
+  }
+  value = sqlite3_column_int64(stmt, 0);
+  sqlite3_finalize(stmt);
+  return true;
 }
 
 std::shared_ptr<rows_iterator> database_file::select_rows(const std::string &sql, std::string &error) {
