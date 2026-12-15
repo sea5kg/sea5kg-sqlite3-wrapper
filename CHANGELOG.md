@@ -1,5 +1,10 @@
 # sea5kg-sqlite3-wrapper Changelog
 
+## [v0.1.2] - 2026-12-?? (2026 Dec ??)
+
+- Fixed logic has_error
+- Fixed compilation for windows (g++-mingw)
+
 ## [v0.1.1] - 2026-09-22 (2026 Sept 22)
 
 - Redesign 'select_rows'
