@@ -41,6 +41,32 @@ namespace sea5kg {
 
 namespace sqlite3_wrapper {
 
+enum class query_param_type {
+  QPT_NULL,
+  QPT_NUMBER,
+  QPT_TEXT,
+};
+
+class query_param {
+public:
+  query_param(std::nullptr_t);
+  query_param(long long value);
+  query_param(int value);
+  query_param(const std::string &value);
+  query_param(const char *value);
+
+  bool is_null() const;
+  bool is_number() const;
+  bool is_text() const;
+  long long number() const;
+  const std::string &text() const;
+
+private:
+  query_param_type m_type;
+  long long m_number = 0;
+  std::string m_text;
+};
+
 class database_update_info {
 public:
   database_update_info(const std::string &version_from, const std::string &version_to, const std::string &description);
