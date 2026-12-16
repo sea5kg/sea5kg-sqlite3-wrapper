@@ -634,31 +634,6 @@ bool database_file::execute_query(const std::string &sql, const std::vector<quer
   return ok;
 }
 
-int database_file::select_sum_or_count(const std::string &sql, std::string &error) {
-  if (!is_opened()) {
-    error = "Database not opened";
-    return -1;
-  }
-  sqlite3 *db = (sqlite3 *)m_db;
-  sqlite3_stmt *stmt = nullptr;
-  int ret = sqlite3_prepare_v2(db, sql.c_str(), -1, &stmt, NULL);
-  // prepare the statement
-  if (ret != SQLITE_OK) {
-    error = "Failed to prepare select count: '" + std::string(sqlite3_errmsg(db)) + "'. SQL: '" + sql_for_error(sql) + "'";
-    return -1;
-  }
-  // step to 1st row of data
-  ret = sqlite3_step(stmt);
-  if (ret != SQLITE_ROW) { // see documentation, this can return more values as success
-    error = "Failed to step for select count or sum: '" + std::string(sqlite3_errmsg(db)) + "'. SQL: '" + sql_for_error(sql) + "'";
-    return -1;
-  }
-  int nRet = sqlite3_column_int(stmt, 0);
-  if (stmt != nullptr)
-    sqlite3_finalize(stmt);
-  return nRet;
-}
-
 bool database_file::select_sum_or_count(const std::string &sql, const std::vector<query_param> &params, long long &value, std::string &error) {
   value = 0;
   error.clear();
@@ -679,24 +654,6 @@ bool database_file::select_sum_or_count(const std::string &sql, const std::vecto
   value = sqlite3_column_int64(stmt, 0);
   sqlite3_finalize(stmt);
   return true;
-}
-
-std::shared_ptr<rows_iterator> database_file::select_rows(const std::string &sql, std::string &error) {
-  if (!is_opened()) {
-    error = "Database not opened";
-    return nullptr;
-  }
-  sqlite3 *db = (sqlite3 *)m_db;
-  sqlite3_stmt *stmt = nullptr;
-  int res = sqlite3_prepare_v2(db, sql.c_str(), -1, &stmt, NULL);
-  // prepare the statement
-  if (res != SQLITE_OK) {
-    error = "Failed to prepare select rows: '" + std::string(sqlite3_errmsg(db)) + "'. SQL: " + sql_for_error(sql);
-    return nullptr;
-  }
-  auto ret = std::make_shared<impl_rows_iterator>();
-  ret->set_stmt(stmt);
-  return ret;
 }
 
 std::shared_ptr<rows_iterator> database_file::select_rows(const std::string &sql,

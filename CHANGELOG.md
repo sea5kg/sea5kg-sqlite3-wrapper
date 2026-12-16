@@ -2,7 +2,7 @@
 
 ## [v0.2.0] - 2026-12-?? (2026 Dec ??)
 
-
+- Removed deprecated versions 'select_rows' and 'select_sum_or_count'
 
 ## [v0.1.2] - 2026-12-16 (2026 Dec 16)
 
