@@ -1,5 +1,9 @@
 # sea5kg-sqlite3-wrapper Changelog
 
+## [v0.2.0] - 2026-12-?? (2026 Dec ??)
+
+
+
 ## [v0.1.2] - 2026-12-16 (2026 Dec 16)
 
 - Fixed logic has_error
