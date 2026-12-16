@@ -3,6 +3,7 @@
 ## [v0.2.0] - 2026-12-?? (2026 Dec ??)
 
 - Removed deprecated versions 'select_rows' and 'select_sum_or_count'
+- Hidden construction method of database_file, leave only static methods database_file::create*
 
 ## [v0.1.2] - 2026-12-16 (2026 Dec 16)
 

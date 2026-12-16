@@ -55,12 +55,6 @@ CLASS_DATABASE_UPDATE_NEXT(db_users, v001, v002, "Init table roles") {
 }
 CLASS_DATABASE_UPDATE_END()
 
-class db_users : public sea5kg::sqlite3_wrapper::database_file {
-public:
-  db_users(const std::string &db_dir) : sea5kg::sqlite3_wrapper::database_file("db_users", db_dir, "test_db_users.db") {
-  }
-};
-
 int main() {
 
   // remove previous database
@@ -72,26 +66,26 @@ int main() {
     return -1;
   }
 
-  db_users db("./");
+  auto db = sea5kg::sqlite3_wrapper::database_file::create("db_users", "./");
 
   std::string error;
-  if (!db.open(error)) {
+  if (!db->open(error)) {
     std::cerr << "Could not open database: " << error << std::endl;
     return -1;
   }
 
-  if (!db.execute_queries("DELETE FROM users;", error)) {
+  if (!db->execute_queries("DELETE FROM users;", error)) {
     std::cerr << "Could not delete records from users. Error: " << error << std::endl;
     return -1;
   }
 
-  if (!db.execute_queries("DELETE FROM roles;", error)) {
+  if (!db->execute_queries("DELETE FROM roles;", error)) {
     std::cerr << "Could not delete records from roles. Error: " << error << std::endl;
     return -1;
   }
 
   // execute request on no existing table
-  if (db.execute_queries("DELETE FROM roles_some_non_existing_table;", error)) {
+  if (db->execute_queries("DELETE FROM roles_some_non_existing_table;", error)) {
     std::cerr << "Why we can delete records on non existsing table. Error: " << error << std::endl;
     return -1;
   } else {
@@ -103,7 +97,7 @@ int main() {
   }
 
   long long count = 0;
-  if (!db.select_sum_or_count("SELECT COUNT(*) FROM roles;", {}, count, error)) {
+  if (!db->select_sum_or_count("SELECT COUNT(*) FROM roles;", {}, count, error)) {
     std::cerr << "Error: " << error << std::endl;
     return -1;
   }
@@ -112,13 +106,13 @@ int main() {
     return -1;
   }
 
-  if (!db.execute_query("INSERT INTO roles(role) VALUES(?);", {"role1"}, error)) {
+  if (!db->execute_query("INSERT INTO roles(role) VALUES(?);", {"role1"}, error)) {
     std::cerr << "Could not insert 'role1' to roles. Error: " << error << std::endl;
     return -1;
   }
 
 
-  if (!db.select_sum_or_count("SELECT COUNT(*) FROM roles;", {}, count, error)) {
+  if (!db->select_sum_or_count("SELECT COUNT(*) FROM roles;", {}, count, error)) {
     std::cerr << "Error: " << error << std::endl;
     return -1;
   }
@@ -127,27 +121,27 @@ int main() {
     return -1;
   }
 
-  if (!db.execute_query("INSERT INTO roles(role) VALUES(?);", {"role2"}, error)) {
+  if (!db->execute_query("INSERT INTO roles(role) VALUES(?);", {"role2"}, error)) {
     std::cerr << "Could not insert 'role2' to roles. Error: " << error << std::endl;
     return -1;
   }
 
-  if (!db.execute_query("INSERT INTO roles(role) VALUES(?);", {"role3"}, error)) {
+  if (!db->execute_query("INSERT INTO roles(role) VALUES(?);", {"role3"}, error)) {
     std::cerr << "Could not insert 'role3' to roles. Error: " << error << std::endl;
     return -1;
   }
 
-  if (!db.select_sum_or_count("SELECT COUNT(*) FROM roles;", {}, count, error)) {
+  if (!db->select_sum_or_count("SELECT COUNT(*) FROM roles;", {}, count, error)) {
     std::cerr << "Error: " << error << std::endl;
     return -1;
   }
-  
+
   if (count != 3) {
     std::cerr << "Expected roles is 3 but got: " << count << ", Error: " << error << std::endl;
     return -1;
   }
 
-  auto it = db.select_rows("SELECT id, role FROM roles;", {}, error);
+  auto it = db->select_rows("SELECT id, role FROM roles;", {}, error);
   if (it == nullptr) {
     std::cerr << "Unexpected error for select, Error: " << error << std::endl;
     return -1;

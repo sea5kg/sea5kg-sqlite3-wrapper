@@ -165,58 +165,37 @@ public:
 
 class database_file {
 public:
-  static std::shared_ptr<database_file> create(const std::string &db_name, const std::string &db_dir = "./", const std::string &filename = "", long backup_freq = 0);
-  static std::shared_ptr<database_file> create_by_path(const std::string &db_name, const std::string &filepath, long backup_freq = 0);
+  static std::shared_ptr<database_file> create(
+    const std::string &db_name, const std::string &db_dir = "./", const std::string &filename = "", long backup_freq = 0
+  );
+  static std::shared_ptr<database_file>
+  create_by_path(const std::string &db_name, const std::string &filepath, long backup_freq = 0);
   static std::shared_ptr<database_file> create_in_temp_dir(const std::string &db_name, long backup_freq = 0);
   static std::shared_ptr<database_file> create_in_memory(const std::string &db_name);
   static std::shared_ptr<database_file> create_temporary(const std::string &db_name);
 
-  bool is_in_memory() const;
-  bool is_temporary() const;
-
-  // DEPRECATED: use create / create_by_path / create_in_temp_dir / create_in_memory / create_temporary
-  [[deprecated("use the static create* methods")]] database_file(
-    const std::string &db_name, const std::string &db_dir = "./", const std::string &filename = "", long backup_freq = 0
-  );
-  ~database_file();
-  const std::string &filename() const;
-  const std::string &filepath() const;
-  bool open(std::string &error);
-  bool is_opened() const;
-  void close();
-  bool begin_transaction(std::string &error); // BEGIN IMMEDIATE
-  bool commit(std::string &error);
-  bool rollback(std::string &error); // return true, if transaction not exists
-  bool is_in_transaction() const;
-  bool contains_table(const std::string &table_name, std::string &error);
-  bool execute_queries(const std::string &sql, std::string &error);
-  bool execute_queries_in_transaction(const std::string &sql, std::string &error);
-  bool execute_query(const std::string &sql, const std::vector<query_param> &params, std::string &error);
-  bool select_sum_or_count(const std::string &sql, const std::vector<query_param> &params, long long &value, std::string &error);
-  std::shared_ptr<rows_iterator> select_rows(const std::string &sql, const std::vector<query_param> &params, std::string &error);
-  bool copy_database_to_backup(std::string &error);
-  bool has_error(std::string &error);
-
-private:
-  database_file(const std::string &db_name, bool in_memory, bool temporary);
-  void find_updates();
-  bool create_table_db_version(std::string &error);
-  bool install_updates(std::string &error);
-  bool insert_db_version(const database_update_info &info, std::string &error);
-
-  std::mutex m_mutex;
-  void *m_db; // hidden type 'sqlite3 *'
-  std::string m_db_name;
-  bool m_in_memory = false;
-  bool m_temporary = false;
-  std::string m_filename;
-  std::string m_initial_version;
-  std::string m_filepath;
-  std::string m_basename_backup_filepath;
-  std::string m_last_error;
-  long m_last_backup_time;
-  long m_backup_freq_in_seconds;
-  std::vector<std::shared_ptr<database_update>> m_db_updates;
+  virtual bool is_in_memory() const = 0;
+  virtual bool is_temporary() const = 0;
+  virtual const std::string &filename() const = 0;
+  virtual const std::string &filepath() const = 0;
+  virtual bool open(std::string &error) = 0;
+  virtual bool is_opened() const = 0;
+  virtual void close() = 0;
+  virtual bool begin_transaction(std::string &error) = 0; // BEGIN IMMEDIATE
+  virtual bool commit(std::string &error) = 0;
+  virtual bool rollback(std::string &error) = 0; // return true, if transaction not exists
+  virtual bool is_in_transaction() const = 0;
+  virtual bool contains_table(const std::string &table_name, std::string &error) = 0;
+  virtual bool execute_queries(const std::string &sql, std::string &error) = 0;
+  virtual bool execute_queries_in_transaction(const std::string &sql, std::string &error) = 0;
+  virtual bool execute_query(const std::string &sql, const std::vector<query_param> &params, std::string &error) = 0;
+  virtual bool select_sum_or_count(
+    const std::string &sql, const std::vector<query_param> &params, long long &value, std::string &error
+  ) = 0;
+  virtual std::shared_ptr<rows_iterator>
+  select_rows(const std::string &sql, const std::vector<query_param> &params, std::string &error) = 0;
+  virtual bool copy_database_to_backup(std::string &error) = 0;
+  virtual bool has_error(std::string &error) = 0;
 };
 
 } // namespace sqlite3_wrapper
